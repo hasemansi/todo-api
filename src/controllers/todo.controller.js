@@ -30,14 +30,37 @@ export const createTodo = async (req, res) => {
 // Get all todos
 export const getTodos = async (req, res) => {
     try {
-        // get multiple records from db
+        const { status, page = 1, limit = 3 } = req.query;
+        const skip = (parseInt(page) - 1) * parseInt(limit);
+
+        const filter = {
+            userId: req.userId
+        };
+
+        if (status) {
+            filter.status = status;
+        }
+
         const todos = await prisma.todo.findMany({
-            where: {
-                userId: req.userId   // Only returns todos of logged-in user and authentication connects here
+            where: filter,
+            skip: parseInt(skip),
+            take: parseInt(limit),
+            orderBy: {
+                created_at: "desc"
             }
         });
 
-        res.json(todos);
+        //total count for pagination
+        const total = await prisma.todo.count({
+            where: filter
+        });
+
+        res.json({
+            total,
+            page: parseInt(page),
+            limit: parseInt(limit),
+            todos
+        });
     }
 
     catch (error) {
@@ -117,34 +140,34 @@ export const updateTodo = async (req, res) => {
 
 // delete todo
 
-export const deleteTodo = async(req,res)=>{
-    try{
-        const {id}=req.params
+export const deleteTodo = async (req, res) => {
+    try {
+        const { id } = req.params
 
         const existingTodo = await prisma.todo.findFirst({
-            where :{
-                id:parseInt(id),
-                userId:req.userId
+            where: {
+                id: parseInt(id),
+                userId: req.userId
             }
         });
 
-        if(!existingTodo){
+        if (!existingTodo) {
             return res.status(404).json({
-                message:"Todo Not present....."
+                message: "Todo Not present....."
             });
         }
 
-       await prisma.todo.delete({
-            where:{
-                id:parseInt(id)
+        await prisma.todo.delete({
+            where: {
+                id: parseInt(id)
             }
         });
 
         return res.json({
-            message:"Todo Deleted Successfully.....!!"
+            message: "Todo Deleted Successfully.....!!"
         });
     }
-     catch (error) {
+    catch (error) {
         return res.status(500).json({
             error: error.message
         });
